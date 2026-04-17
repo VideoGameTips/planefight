@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Plane Fight</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0d1b2a; font-family:'Courier New',monospace; color:#eee; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; }
+
+/* SETUP SCREEN */
+#setup-screen { display:flex; flex-direction:column; align-items:center; gap:20px; width:960px; }
+#setup-screen h1 { font-size:2rem; letter-spacing:4px; color:#f0c040; text-transform:uppercase; }
+.setup-players { display:flex; gap:30px; width:100%; }
+.player-setup { flex:1; background:#111827; border-radius:10px; padding:18px; border:2px solid #334; }
+.player-setup h2 { font-size:1rem; letter-spacing:2px; margin-bottom:14px; }
+.p1-title { color:#4fc3f7; border-color:#1e40af; }
+.p2-title { color:#f87171; border-color:#7f1d1d; }
+.section-label { font-size:0.65rem; color:#888; letter-spacing:2px; margin-bottom:8px; text-transform:uppercase; }
+.plane-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+.plane-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:10px; cursor:pointer; transition:all 0.15s; }
+.plane-card:hover { border-color:#555; background:#263348; }
+.plane-card.selected-p1 { border-color:#4fc3f7; background:#0c2a3e; }
+.plane-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
+.plane-name { font-size:0.85rem; font-weight:bold; letter-spacing:1px; color:#f0c040; }
+.plane-stats { font-size:0.6rem; color:#aaa; margin-top:4px; line-height:1.6; }
+.plane-stats span { color:#ccc; }
+.weapon-list { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+.weapon-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:8px 10px; cursor:pointer; transition:all 0.15s; }
+.weapon-card:hover { border-color:#555; background:#263348; }
+.weapon-card.selected-p1 { border-color:#4fc3f7; background:#0c2a3e; }
+.weapon-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
+.weapon-card.incompatible { opacity:0.3; cursor:not-allowed; }
+.weapon-name { font-size:0.8rem; font-weight:bold; color:#f0c040; }
+.weapon-stats { font-size:0.58rem; color:#aaa; margin-top:3px; line-height:1.6; }
+.weapon-stats span { color:#ccc; }
+.ability-list { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+.ability-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:8px 10px; cursor:pointer; transition:all 0.15s; }
+.ability-card:hover { border-color:#555; background:#263348; }
+.ability-card.selected-p1 { border-color:#4fc3f7; background:#0c2a3e; }
+.ability-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
+.ability-name { font-size:0.8rem; font-weight:bold; color:#a78bfa; }
+.ability-stats { font-size:0.58rem; color:#aaa; margin-top:3px; line-height:1.6; }
+.ability-stats span { color:#ccc; }
+.secondary-list { display:flex; flex-direction:column; gap:6px; }
+.secondary-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:8px 10px; cursor:pointer; transition:all 0.15s; }
+.secondary-card:hover { border-color:#555; background:#263348; }
+.secondary-card.selected-p1 { border-color:#4fc3f7; background:#0c2a3e; }
+.secondary-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
+.secondary-name { font-size:0.8rem; font-weight:bold; color:#fb923c; }
+.secondary-stats { font-size:0.58rem; color:#aaa; margin-top:3px; line-height:1.6; }
+.secondary-stats span { color:#ccc; }
+.setup-bottom { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.controls-hint { font-size:0.6rem; color:#666; text-align:center; line-height:1.8; }
+.auto-shoot-toggle { margin-top:14px; display:flex; gap:10px; justify-content:center; align-items:center; font-size:0.7rem; }
+.auto-shoot-btn { padding:6px 12px; border:1px solid #334; border-radius:5px; cursor:pointer; background:#1e293b; color:#eee; transition:all 0.2s; }
+.auto-shoot-btn.active { background:#a78bfa; color:#111; font-weight:bold; }
+.map-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%; }
+.map-card { background:#1e293b; border:2px solid #334; border-radius:8px; padding:10px 18px; cursor:pointer; transition:all 0.15s; text-align:center; min-width:120px; }
+.map-card:hover { border-color:#555; background:#263348; }
+.map-card.selected { border-color:#f0c040; background:#2a2200; }
+.map-name { font-size:0.8rem; font-weight:bold; color:#f0c040; }
+.map-preview { width:80px; height:45px; border-radius:4px; margin:6px auto 0; border:1px solid #334; }
+#start-btn { background:#f0c040; color:#111; border:none; padding:12px 40px; font-size:1rem; border-radius:8px; cursor:pointer; font-family:inherit; font-weight:bold; letter-spacing:2px; text-transform:uppercase; }
+#start-btn:hover { background:#ffe082; }
+#start-btn:disabled { background:#555; color:#888; cursor:not-allowed; }
+
+/* GAME SCREEN */
+#game-screen { display:none; flex-direction:column; align-items:center; }
+#hud { display:flex; align-items:center; gap:20px; width:900px; margin-bottom:8px; }
+.hud-plane { flex:1; }
+.hud-plane h3 { font-size:0.75rem; letter-spacing:2px; }
+.hp-bar-wrap { background:#333; border-radius:4px; height:14px; margin-top:3px; overflow:hidden; border:1px solid #555; }
+.hp-bar { height:100%; border-radius:4px; transition:width 0.15s; }
+#p1-hp-bar { background:linear-gradient(90deg,#4fc3f7,#0288d1); }
+#p2-hp-bar { background:linear-gradient(90deg,#f87171,#c62828); float:right; }
+.hud-row { display:flex; gap:8px; margin-top:2px; font-size:0.58rem; color:#aaa; align-items:center; flex-wrap:wrap; }
+.hud-ability-bar-wrap { flex:1; background:#1a1a2e; border-radius:3px; height:5px; overflow:hidden; border:1px solid #334; min-width:30px; }
+.hud-ability-bar { height:100%; border-radius:3px; background:#a78bfa; transition:width 0.1s; }
+#hud-status { text-align:center; font-size:0.8rem; color:#aaa; min-width:100px; }
+canvas { border:2px solid #334; border-radius:6px; display:block; }
+#game-info { margin-top:6px; font-size:0.55rem; color:#555; letter-spacing:1px; text-align:center; }
+
+/* OVERLAY */
+#overlay { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.9); border:2px solid #f0c040; border-radius:12px; padding:32px 48px; text-align:center; display:none; z-index:10; }
+#overlay h2 { font-size:2rem; color:#f0c040; margin-bottom:10px; }
+#overlay p { color:#aaa; margin-bottom:20px; font-size:0.85rem; }
+#restart-btn { background:#f0c040; color:#111; border:none; padding:10px 28px; font-size:1rem; border-radius:6px; cursor:pointer; font-family:inherit; font-weight:bold; letter-spacing:1px; margin-right:10px; }
+#restart-btn:hover { background:#ffe082; }
+#menu-btn { background:#334; color:#eee; border:none; padding:10px 28px; font-size:1rem; border-radius:6px; cursor:pointer; font-family:inherit; letter-spacing:1px; }
+#menu-btn:hover { background:#445; }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup-screen">
+  <h1>&#9992; Plane Fight</h1>
+  <div class="setup-players">
+    <div class="player-setup">
+      <h2 class="p1-title">&#9654; Player 1</h2>
+      <div class="section-label">Choose Plane</div>
+      <div class="plane-grid" id="p1-planes"></div>
+      <div class="section-label">Choose Primary</div>
+      <div class="weapon-list" id="p1-weapons"></div>
+      <div class="section-label">Choose Secondary</div>
+      <div class="secondary-list" id="p1-secondaries"></div>
+      <div class="section-label" style="margin-top:16px">Choose Ability</div>
+      <div class="ability-list" id="p1-abilities"></div>
+      <div class="auto-shoot-toggle">
+        <span>Auto-Shoot:</span>
+        <button class="auto-shoot-btn" id="p1-autoshoot" onclick="toggleAutoShoot('p1')">OFF</button>
+      </div>
+    </div>
+    <div class="player-setup">
+      <h2 class="p2-title">&#9654; Player 2</h2>
+      <div class="section-label">Choose Plane</div>
+      <div class="plane-grid" id="p2-planes"></div>
+      <div class="section-label">Choose Primary</div>
+      <div class="weapon-list" id="p2-weapons"></div>
+      <div class="section-label">Choose Secondary</div>
+      <div class="secondary-list" id="p2-secondaries"></div>
+      <div class="section-label" style="margin-top:16px">Choose Ability</div>
+      <div class="ability-list" id="p2-abilities"></div>
+      <div class="auto-shoot-toggle">
+        <span>Auto-Shoot:</span>
+        <button class="auto-shoot-btn" id="p2-autoshoot" onclick="toggleAutoShoot('p2')">OFF</button>
+      </div>
+    </div>
+  </div>
+  <div style="width:100%">
+    <div class="section-label" style="text-align:center;margin-bottom:10px">Choose Map</div>
+    <div class="map-row" id="map-select"></div>
+  </div>
+  <div class="setup-bottom">
+    <div class="controls-hint">
+      P1: <b>W</b> throttle &nbsp;|&nbsp; <b>A/D</b> turn &nbsp;|&nbsp; <b>SPACE/S</b> primary &nbsp;|&nbsp; <b>E</b> secondary &nbsp;|&nbsp; <b>R</b> revolver dump &nbsp;|&nbsp; <b>Q</b> ability<br>
+      P2: <b>&#8593;</b> throttle &nbsp;|&nbsp; <b>&#8592;/&#8594;</b> turn &nbsp;|&nbsp; <b>ENTER/&#8595;</b> primary &nbsp;|&nbsp; <b>/</b> secondary &nbsp;|&nbsp; <b>.</b> revolver dump &nbsp;|&nbsp; <b>SHIFT</b> ability
+    </div>
+    <button id="start-btn" disabled onclick="startGame()">SELECT ALL OPTIONS</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game-screen">
+  <div id="hud">
+    <div class="hud-plane" style="text-align:left">
+      <h3 style="color:#4fc3f7" id="p1-label">P1</h3>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="p1-hp-bar" style="width:100%"></div></div>
+      <div class="hud-row">
+        <span id="p1-ammo" style="min-width:60px"></span>
+        <span id="p1-sec-ammo" style="color:#fb923c;min-width:50px"></span>
+        <span id="p1-ability-name" style="color:#a78bfa"></span>
+        <div class="hud-ability-bar-wrap"><div class="hud-ability-bar" id="p1-ability-bar" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div id="hud-status">FIGHT</div>
+    <div class="hud-plane" style="text-align:right">
+      <h3 style="color:#f87171" id="p2-label">P2</h3>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="p2-hp-bar" style="width:100%"></div></div>
+      <div class="hud-row" style="justify-content:flex-end">
+        <div class="hud-ability-bar-wrap"><div class="hud-ability-bar" id="p2-ability-bar" style="width:100%"></div></div>
+        <span id="p2-ability-name" style="color:#a78bfa"></span>
+        <span id="p2-sec-ammo" style="color:#fb923c;min-width:50px;text-align:right"></span>
+        <span id="p2-ammo" style="min-width:60px;text-align:right"></span>
+      </div>
+    </div>
+  </div>
+  <div style="position:relative">
+    <canvas id="canvas" width="900" height="480"></canvas>
+    <div id="overlay">
+      <h2 id="winner-text"></h2>
+      <p id="overlay-sub"></p>
+      <button id="restart-btn" onclick="rematch()">REMATCH</button>
+      <button id="menu-btn" onclick="goMenu()">MENU</button>
+    </div>
+  </div>
+  <div id="game-info">
+    P1: W throttle | A/D turn | SPACE/S primary | E secondary | R dump | Q ability &nbsp;&nbsp;
+    P2: ↑ throttle | ←/→ turn | ENTER/↓ primary | / secondary | . dump | SHIFT ability
+  </div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const MAPS = [
+  { id:'sky',    label:'Open Sky',    bg:'#0d1b2a', grid:'#ffffff08', obstacles:[], stars:false },
+  { id:'space',  label:'Deep Space',  bg:'#04040f', grid:'#ffffff04', obstacles:[], stars:true  },
+  { id:'desert', label:'Desert',      bg:'#1a1000', grid:'#c8820020', obstacles:[], stars:false },
+  { id:'trench', label:'Trench',      bg:'#0a120a', grid:'#00ff0010', obstacles:[
+    {x:360, y:180, w:180, h:40},
+    {x:360, y:260, w:180, h:40},
+  ], stars:false },
+  { id:'pillars', label:'Pillars',    bg:'#12080f', grid:'#ff006610', obstacles:[
+    {x:200, y:160, w:50, h:160},
+    {x:650, y:160, w:50, h:160},
+    {x:400, y:100, w:100, h:50},
+    {x:400, y:330, w:100, h:50},
+  ], stars:false },
+  { id:'training', label:'Training Field', bg:'#0a0f0a', grid:'#00ff0018', stars:false, obstacles:[
+    // outer ring gaps (left/right corridors open)
+    {x:80,  y:80,  w:200, h:20}, {x:80,  y:380, w:200, h:20},
+    {x:620, y:80,  w:200, h:20}, {x:620, y:380, w:200, h:20},
+    {x:80,  y:80,  w:20,  h:140},{x:80,  y:260, w:20,  h:140},
+    {x:800, y:80,  w:20,  h:140},{x:800, y:260, w:20,  h:140},
+    // inner cross walls with gaps
+    {x:240, y:140, w:20,  h:80}, {x:240, y:260, w:20,  h:80},
+    {x:640, y:140, w:20,  h:80}, {x:640, y:260, w:20,  h:80},
+    {x:280, y:140, w:120, h:20}, {x:500, y:140, w:120, h:20},
+    {x:280, y:320, w:120, h:20}, {x:500, y:320, w:120, h:20},
+    // center box (open corners)
+    {x:380, y:195, w:140, h:20}, {x:380, y:265, w:140, h:20},
+    {x:380, y:215, w:20,  h:50}, {x:500, y:215, w:20,  h:50},
+    // diagonal blockers
+    {x:170, y:200, w:50,  h:20}, {x:680, y:200, w:50,  h:20},
+    {x:170, y:260, w:50,  h:20}, {x:680, y:260, w:50,  h:20},
+  ]},
+];
+
+const PLANES = [
+  { id:'sf-12', hp:1000, spd:1.8, power:7,  label:'SF-12', color:'#4fc3f7', shape:'fighter'  },
+  { id:'mf-21', hp:1500, spd:1.4, power:9,  label:'MF-21', color:'#81c784', shape:'heavy'    },
+  { id:'hb-88', hp:1300, spd:1.5, power:11, label:'HB-88', color:'#ffb74d', shape:'bomber'   },
+  { id:'in-05', hp:950,  spd:2.0, power:6,  label:'IN-05', color:'#ce93d8', shape:'scout'    },
+  { id:'lt-14', hp:900,  spd:2.2, power:5,  label:'LT-14', color:'#67e8f9', shape:'dart'     },
+  { id:'hv-99', hp:1800, spd:1.2, power:12, label:'HV-99', color:'#94a3b8', shape:'tank'     },
+  { id:'gl-6',  hp:800,  spd:1.9, power:8,  label:'GL-6',  color:'#f472b6', shape:'lance'    },
+  { id:'st-33', hp:1200, spd:1.7, power:10, label:'ST-33', color:'#fb923c', shape:'striker'  },
+  { id:'rk-77', hp:1350, spd:1.5, power:9,  label:'RK-77', color:'#a3e635', shape:'rocket'   },
+  { id:'sp-4',  hp:850,  spd:2.4, power:6,  label:'SP-4',  color:'#fde047', shape:'speed'    },
+  { id:'md-21', hp:1400, spd:1.6, power:8,  label:'MD-21', color:'#6ee7b7', shape:'mid'      },
+  { id:'br-90', hp:1600, spd:1.4, power:10, label:'BR-90', color:'#f87171', shape:'brawler'  },
+];
+
+const WEAPONS = [
+  // Machine Guns
+  { id:'mg-5',  label:'MG-5',  dmg:35,  rof:12, mag:18, reload:2.5, weight:3 },
+  { id:'mg-7',  label:'MG-7',  dmg:50,  rof:10, mag:20, reload:3.0, weight:4 },
+  { id:'mg-9',  label:'MG-9',  dmg:65,  rof:8,  mag:24, reload:3.2, weight:5 },
+  { id:'mg-6b', label:'MG-6B', dmg:40,  rof:10, mag:21, reload:2.8, weight:4, burstSize:3, burstFireRate:10 },
+  { id:'mg-11', label:'MG-11',dmg:45,  rof:9,  mag:40, reload:3.5, weight:6 },
+  // Cannons
+  { id:'hc-20', label:'HC-20', dmg:100, rof:3,  mag:12, reload:3.5, weight:6 },
+  { id:'ac-25', label:'AC-25', dmg:220, rof:2,  mag:10, reload:3.8, weight:7 },
+  // Semi-Auto
+  { id:'sa-50', label:'SA-50', dmg:120, rof:4,  mag:12, reload:3.0, weight:5 },
+  { id:'dmr-72',label:'DMR-72',dmg:160, rof:2.5, mag:10, reload:3.2, weight:6 },
+  { id:'br-14', label:'BR-14', dmg:90,  rof:3,  mag:18, reload:3.0, weight:6, burstSize:3, burstFireRate:12 },
+  // Special
+  { id:'ft-5',  label:'FT-5',  dmg:8,   rof:12, mag:120,reload:3.5, weight:5, mode:'flamethrower' },
+  { id:'rl-40', label:'RL-40', dmg:300, rof:1.2, mag:6, reload:4.0, weight:7, splashDmg:150, splashRadius:80 },
+  { id:'gatling', label:'Gatling', dmg:20,  rof:30, mag:999, reload:0,   weight:8, noReload:true, warmup:1.5, heatPerShot:1.5, maxHeat:100, coolRate:22 },
+  { id:'sr-2003', label:'SR-2003', dmg:50,  rof:10, mag:10, reload:0.7, weight:10 },
+  { id:'sniper',  label:'Sniper',  dmg:600, rof:0.5, mag:3, reload:4.0, weight:5, aimDelay:0.3 },
+  // New weapons
+  { id:'lmg-13', label:'LMG-13', dmg:40, rof:11, mag:60, reload:4.2, weight:6 },
+  { id:'hv-40',  label:'HV-40',  dmg:180, rof:2.2, mag:10, reload:3.6, weight:7 },
+  { id:'br-22',  label:'BR-22',  dmg:85, rof:4, mag:16, reload:2.8, weight:5 },
+  { id:'sg-12',  label:'SG-12',  dmg:30, rof:1.4, mag:6, reload:3.6, weight:7, pellets:6, mode:'shotgun' },
+  { id:'cl-8',   label:'CL-8',   dmg:120, rof:1, mag:5, reload:4.5, weight:8, clusters:3 },
+  { id:'ar-19',  label:'AR-19',  dmg:70, rof:6, mag:30, reload:3.2, weight:6 },
+  { id:'bb-10',  label:'BB-10',  dmg:10, rof:10, mag:20, reload:3.0, weight:7, bouncing:true },
+];
+
+const SECONDARIES = [
+  { id:'sidearm-9mm', label:'9mm Sidearm', dmg:25, rof:6, mag:15, reload:1.8, mode:'semi', desc:'Reliable backup' },
+  { id:'pistol-45', label:'.45 Heavy', dmg:45, rof:3, mag:10, reload:2.0, mode:'semi', desc:'Hits harder, slower' },
+  { id:'auto-pistol', label:'Auto Pistol', dmg:18, rof:12, mag:20, reload:2.2, mode:'auto', rof:12, desc:'Mini MG feel' },
+  { id:'sawed-off', label:'Sawed-Off', dmg:80, rof:1, mag:2, reload:2.5, mode:'shotgun', pellets:4, desc:'Shotgun · 4 pellets' },
+  { id:'shorty', label:'Shorty', dmg:75, rof:1, mag:2, reload:2.0, mode:'semi', desc:'Compact & deadly' },
+  { id:'smg-compact', label:'Compact SMG', dmg:15, rof:15, mag:25, reload:2.3, mode:'auto', desc:'Sustained pressure' },
+  { id:'erg', label:'ERG Pistols', dmg:2, mag:Infinity, reload:0, mode:'auto', rof:50, desc:'Auto · infinite ammo · 50/sec' },
+  // New secondaries
+  { id:'mp-14', label:'Machine Pistol', dmg:14, rof:14, mag:18, reload:2.0, mode:'auto', desc:'Strong reload pressure' },
+  { id:'rev-heavy', label:'Heavy Revolver', dmg:80, rof:2, mag:5, reload:2.6, mode:'semi', desc:'High-risk backup' },
+  { id:'bp-burst', label:'Burst Pistol', dmg:20, rof:3, mag:18, reload:2.1, mode:'burst', burstSize:3, burstFireRate:10, desc:'Controlled bursts' },
+];
+
+const ABILITIES = [
+  { id:'afterburner', label:'Afterburner', desc:'Speed boost for 2.5s',          cooldown:9,  duration:2.5 },
+  { id:'repair',      label:'Repair Kit',  desc:'Restore 250 HP over 3s',        cooldown:14, duration:3.0 },
+  { id:'shield',      label:'Shield',      desc:'50% damage reduction for 3s',   cooldown:12, duration:3.0 },
+  { id:'evasive',     label:'Evasive Roll',desc:'Invincible + speed burst for 1s',cooldown:10, duration:1.0 },
+  { id:'targetbreak', label:'Target Break', desc:'Breaks enemy tracking for 1.2s', cooldown:11, duration:1.2 },
+  { id:'overdrive',   label:'Overdrive', desc:'+25% fire rate for 3s',           cooldown:13, duration:3.0 },
+];
+
+// ─── SETUP STATE ──────────────────────────────────────────────────────────────
+let sel = {
+  p1:{ plane:null, weapon:null, secondary:null, ability:null, autoShoot:false },
+  p2:{ plane:null, weapon:null, secondary:null, ability:null, autoShoot:false },
+  map: null,
+};
+
+function buildSetup() {
+  ['p1','p2'].forEach(p => {
+    const pg = document.getElementById(`${p}-planes`);
+    const wg = document.getElementById(`${p}-weapons`);
+    const sg = document.getElementById(`${p}-secondaries`);
+    const ag = document.getElementById(`${p}-abilities`);
+    pg.innerHTML=''; wg.innerHTML=''; sg.innerHTML=''; ag.innerHTML='';
+
+    PLANES.forEach(pl => {
+      const d = document.createElement('div');
+      d.className='plane-card'; d.id=`${p}-plane-${pl.id}`;
+      d.innerHTML=`<div class="plane-name">${pl.label}</div>
+        <div class="plane-stats">HP:<span>${pl.hp}</span> SPD:<span>${pl.spd}</span> PWR:<span>${pl.power}</span></div>`;
+      d.onclick=()=>selectPlane(p,pl);
+      pg.appendChild(d);
+    });
+
+    WEAPONS.forEach(w => {
+      const d = document.createElement('div');
+      d.className='weapon-card'; d.id=`${p}-weapon-${w.id}`;
+      d.innerHTML=`<div class="weapon-name">${w.label} <span style="color:#666;font-size:0.55rem">wt:${w.weight}</span></div>
+        <div class="weapon-stats">DMG:<span>${w.dmg}</span> ROF:<span>${w.rof}/s</span> MAG:<span>${w.mag}</span> RLD:<span>${w.reload}s</span></div>`;
+      d.onclick=()=>selectWeapon(p,w,d);
+      wg.appendChild(d);
+    });
+
+    SECONDARIES.forEach(s => {
+      const d = document.createElement('div');
+      d.className='secondary-card'; d.id=`${p}-secondary-${s.id}`;
+      const extra = s.mode==='revolver'
+        ? ` &nbsp; DUMP:<span>all in ${s.dumpTime}s</span>` : '';
+      d.innerHTML=`<div class="secondary-name">${s.label}</div>
+        <div class="secondary-stats">DMG:<span>${s.dmg}</span> MAG:<span>${s.mag}</span> RLD:<span>${s.reload}s</span>${extra}<br><span style="color:#777">${s.desc}</span></div>`;
+      d.onclick=()=>selectSecondary(p,s,d);
+      sg.appendChild(d);
+    });
+
+    ABILITIES.forEach(ab => {
+      const d = document.createElement('div');
+      d.className='ability-card'; d.id=`${p}-ability-${ab.id}`;
+      d.innerHTML=`<div class="ability-name">${ab.label}</div>
+        <div class="ability-stats">${ab.desc} &nbsp; CD:<span>${ab.cooldown}s</span></div>`;
+      d.onclick=()=>selectAbility(p,ab,d);
+      ag.appendChild(d);
+    });
+  });
+}
+
+function selectPlane(player, plane) {
+  sel[player].plane = plane;
+  document.querySelectorAll(`#${player}-planes .plane-card`).forEach(c=>c.classList.remove(`selected-${player}`));
+  document.getElementById(`${player}-plane-${plane.id}`).classList.add(`selected-${player}`);
+  updateWeaponAvailability(player);
+  updateStartBtn();
+}
+function selectWeapon(player, weapon, el) {
+  const plane=sel[player].plane;
+  if(!plane||weapon.weight>plane.power) return;
+  sel[player].weapon=weapon;
+  document.querySelectorAll(`#${player}-weapons .weapon-card`).forEach(c=>c.classList.remove(`selected-${player}`));
+  el.classList.add(`selected-${player}`);
+  updateStartBtn();
+}
+function selectSecondary(player, sec, el) {
+  sel[player].secondary=sec;
+  document.querySelectorAll(`#${player}-secondaries .secondary-card`).forEach(c=>c.classList.remove(`selected-${player}`));
+  el.classList.add(`selected-${player}`);
+  updateStartBtn();
+}
+function selectAbility(player, ability, el) {
+  sel[player].ability=ability;
+  document.querySelectorAll(`#${player}-abilities .ability-card`).forEach(c=>c.classList.remove(`selected-${player}`));
+  el.classList.add(`selected-${player}`);
+  updateStartBtn();
+}
+function updateWeaponAvailability(player) {
+  const plane=sel[player].plane;
+  WEAPONS.forEach(w=>{
+    const el=document.getElementById(`${player}-weapon-${w.id}`);
+    if(!el) return;
+    el.classList.toggle('incompatible',!!(plane&&w.weight>plane.power));
+  });
+  if(sel[player].weapon&&plane&&sel[player].weapon.weight>plane.power){
+    sel[player].weapon=null;
+    document.querySelectorAll(`#${player}-weapons .weapon-card`).forEach(c=>c.classList.remove(`selected-${player}`));
+  }
+}
+function toggleAutoShoot(player) {
+  sel[player].autoShoot=!sel[player].autoShoot;
+  const btn=document.getElementById(`${player}-autoshoot`);
+  btn.textContent=sel[player].autoShoot?'ON':'OFF';
+  btn.classList.toggle('active',sel[player].autoShoot);
+}
+function selectMap(map) {
+  sel.map=map;
+  document.querySelectorAll('#map-select .map-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById(`map-${map.id}`).classList.add('selected');
+  updateStartBtn();
+}
+function updateStartBtn() {
+  const btn=document.getElementById('start-btn');
+  const ready=['p1','p2'].every(p=>sel[p].plane&&sel[p].weapon&&sel[p].secondary&&sel[p].ability)&&sel.map;
+  btn.disabled=!ready;
+  btn.textContent=ready?'START FIGHT':'SELECT ALL OPTIONS';
+}
+
+// ─── GAME STATE ───────────────────────────────────────────────────────────────
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const W=canvas.width, H=canvas.height;
+let game=null, animId=null, lastTime=0;
+
+// Key state
+const KEYS={};
+// Semi-auto fire flags — set on keydown, consumed after one shot
+let p1SecFire=false, p2SecFire=false;
+// Revolver dump flags
+let p1Dump=false, p2Dump=false;
+
+document.addEventListener('keydown', e=>{
+  if(KEYS[e.code]) return; // already held, ignore repeat for semi-auto
+  KEYS[e.code]=true;
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if(e.code==='KeyE') p1SecFire=true;
+  if(e.code==='Slash') { p2SecFire=true; e.preventDefault(); }
+  if(e.code==='KeyR') p1Dump=true;
+  if(e.code==='Period') p2Dump=true;
+});
+document.addEventListener('keyup', e=>{ KEYS[e.code]=false; });
+
+function makeSecState(secData) {
+  return {
+    ammo: secData.mag,
+    reloading: false,
+    reloadTimer: 0,
+    shootTimer: 0,
+    // revolver dump queue
+    dumpQueue: 0,
+    dumpInterval: 0,
+    dumpTimer: 0,
+  };
+}
+
+function makePlaneState(cfg, x, y, angle) {
+  return {
+    x, y, angle,
+    vx:0, vy:0,
+    hp:cfg.plane.hp, maxHp:cfg.plane.hp,
+    spd:cfg.plane.spd,
+    planeData:cfg.plane,
+    weaponData:cfg.weapon,
+    secData:cfg.secondary,
+    abilityData:cfg.ability,
+    ammo:cfg.weapon.mag,
+    reloading:false, reloadTimer:0, shootTimer:0, warmupTimer:0, aimingTimer:0, heat:0, overheated:false,
+    sec: makeSecState(cfg.secondary),
+    abilityCooldown:0, abilityActive:false, abilityTimer:0,
+    _repairRate:0,
+    alive:true, trail:[],
+  };
+}
+
+function startGame() {
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('game-screen').style.display='flex';
+  document.getElementById('p1-label').textContent=`P1 · ${sel.p1.plane.label}`;
+  document.getElementById('p2-label').textContent=`P2 · ${sel.p2.plane.label}`;
+  document.getElementById('overlay').style.display='none';
+  p1SecFire=false; p2SecFire=false; p1Dump=false; p2Dump=false;
+  game={ p1:makePlaneState(sel.p1,80,H-80,-Math.PI/4), p2:makePlaneState(sel.p2,W-80,80,Math.PI*3/4), bullets:[], particles:[], over:false };
+  if(animId) cancelAnimationFrame(animId);
+  lastTime=performance.now();
+  animId=requestAnimationFrame(loop);
+}
+function rematch(){ document.getElementById('overlay').style.display='none'; startGame(); }
+function goMenu(){
+  if(animId) cancelAnimationFrame(animId);
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('setup-screen').style.display='flex';
+}
+
+// ─── ABILITY LOGIC ────────────────────────────────────────────────────────────
+function activateAbility(plane) {
+  if(!plane.alive||plane.abilityCooldown>0||plane.abilityActive) return;
+  const ab=plane.abilityData;
+  plane.abilityActive=true; plane.abilityTimer=ab.duration;
+  if(ab.id==='repair') plane._repairRate=250/ab.duration;
+  if(ab.id==='afterburner') for(let i=0;i<8;i++) spawnParticle(plane.x,plane.y,plane.planeData.color);
+}
+function tickAbility(plane, dt) {
+  if(plane.abilityCooldown>0) plane.abilityCooldown=Math.max(0,plane.abilityCooldown-dt);
+  if(!plane.abilityActive) return;
+  plane.abilityTimer-=dt;
+  if(plane.abilityData.id==='repair'&&plane._repairRate)
+    plane.hp=Math.min(plane.maxHp,plane.hp+plane._repairRate*dt);
+  if(plane.abilityTimer<=0){
+    plane.abilityActive=false; plane.abilityTimer=0; plane._repairRate=0;
+    plane.abilityCooldown=plane.abilityData.cooldown;
+  }
+}
+function abilitySpeedMult(plane){ return plane.abilityActive?(plane.abilityData.id==='afterburner'?2.0:plane.abilityData.id==='evasive'?1.8:1):1; }
+function isInvincible(plane){ return plane.abilityActive&&plane.abilityData.id==='evasive'; }
+function dmgMult(plane){ return plane.abilityActive&&plane.abilityData.id==='shield'?0.5:1; }
+
+// ─── SECONDARY LOGIC ─────────────────────────────────────────────────────────
+function tickSecondary(plane, secFirePressed, secKeyHeld, dumpPressed, dt) {
+  const s=plane.sec, sd=plane.secData;
+  s.shootTimer=Math.max(0,s.shootTimer-dt);
+  if(s.reloading){ s.reloadTimer-=dt; if(s.reloadTimer<=0){ s.ammo=sd.mag; s.reloading=false; } }
+
+  let bullets=[];
+
+  // Auto-fire mode (ERG, Auto Pistol, SMG)
+  if(sd.mode==='auto'){
+    if(secKeyHeld&&!s.reloading&&s.shootTimer<=0&&s.ammo>0){
+      s.shootTimer=1/sd.rof;
+      s.ammo--;
+      if(s.ammo<=0&&!isFinite(sd.mag)){ /* infinite ammo */ }
+      else if(s.ammo<=0){ s.reloading=true; s.reloadTimer=sd.reload; }
+      bullets.push(makeBullet(plane,'sec'));
+    }
+  }
+
+  // Semi-auto (9mm, .45, SA-50, DMR-72, etc)
+  if(sd.mode==='semi'){
+    if(secFirePressed&&!s.reloading&&s.ammo>0){
+      s.ammo--;
+      if(s.ammo<=0){ s.reloading=true; s.reloadTimer=sd.reload; }
+      bullets.push(makeBullet(plane,'sec'));
+    }
+  }
+
+  // Shotgun (Sawed-Off)
+  if(sd.mode==='shotgun'){
+    if(secFirePressed&&!s.reloading&&s.ammo>0){
+      s.ammo--;
+      if(s.ammo<=0){ s.reloading=true; s.reloadTimer=sd.reload; }
+      // fire pellets in a spread
+      const pellets=sd.pellets||4;
+      for(let i=0;i<pellets;i++){
+        const spreadAngle=plane.angle+(i-pellets/2+0.5)*0.3; // spread cone
+        const b=makeBullet(plane,'sec');
+        b.vx=plane.vx+Math.cos(spreadAngle)*SEC_BULLET_SPD;
+        b.vy=plane.vy+Math.sin(spreadAngle)*SEC_BULLET_SPD;
+        bullets.push(b);
+      }
+    }
+  }
+
+  return bullets.length>0?bullets:null;
+}
+
+// ─── PARTICLES ────────────────────────────────────────────────────────────────
+function spawnParticle(x,y,color){ const a=Math.random()*Math.PI*2, sp=40+Math.random()*60; game.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.5,maxLife:0.5,color}); }
+
+// ─── BULLET FACTORY ──────────────────────────────────────────────────────────
+const BULLET_SPD=4536, BULLET_LIFE=1.4;
+const SEC_BULLET_SPD=4536, SEC_BULLET_LIFE=1.2;
+const SNIPER_BULLET_SPD=4536, SNIPER_BULLET_LIFE=0.5;
+
+function makeBullet(plane, type, isSniper) {
+  let spd, dmg, life;
+  if(isSniper){
+    spd=SNIPER_BULLET_SPD; dmg=plane.weaponData.dmg; life=SNIPER_BULLET_LIFE;
+  } else if(type==='sec'){
+    spd=SEC_BULLET_SPD; dmg=plane.secData.dmg; life=SEC_BULLET_LIFE;
+  } else {
+    spd=BULLET_SPD; dmg=plane.weaponData.dmg; life=BULLET_LIFE;
+  }
+  return {
+    x: plane.x+Math.cos(plane.angle)*22,
+    y: plane.y+Math.sin(plane.angle)*22,
+    vx: plane.vx+Math.cos(plane.angle)*spd,
+    vy: plane.vy+Math.sin(plane.angle)*spd,
+    owner: plane, dmg, life, type, isSniper,
+  };
+}
+
+// ─── GAME LOOP ────────────────────────────────────────────────────────────────
+function loop(ts){
+  const dt=Math.min((ts-lastTime)/1000,0.05); lastTime=ts;
+  update(dt); draw();
+  if(!game.over) animId=requestAnimationFrame(loop);
+}
+
+const TURN_SPEED=2.2, ACCEL=3.5, FRICTION=0.97, MIN_SPD=1.2;
+
+function controlPlane(plane, forward, left, right, shoot, secFire, dump, ability, dt){
+  if(!plane.alive) return [];
+  tickAbility(plane,dt);
+  if(ability) activateAbility(plane);
+
+  const sm=abilitySpeedMult(plane);
+  const weightPenalty=1-(plane.weaponData.weight*0.04); // 4% slower per weight point
+  const effSpd=plane.spd*Math.max(0.3,weightPenalty); // min 30% speed
+  const thrust=forward?effSpd*sm*ACCEL:MIN_SPD*ACCEL*0.5;
+  plane.vx+=Math.cos(plane.angle)*thrust*dt;
+  plane.vy+=Math.sin(plane.angle)*thrust*dt;
+  if(left)  plane.angle-=TURN_SPEED*dt;
+  if(right) plane.angle+=TURN_SPEED*dt;
+  plane.vx*=FRICTION; plane.vy*=FRICTION;
+  const maxV=plane.spd*sm*2.2, v=Math.hypot(plane.vx,plane.vy);
+  if(v>maxV){ plane.vx=plane.vx/v*maxV; plane.vy=plane.vy/v*maxV; }
+  plane.x+=plane.vx; plane.y+=plane.vy;
+  // keep planes on-screen
+  const margin=35;
+  if(plane.x<margin){plane.x=margin;plane.vx=Math.max(0,plane.vx);}
+  if(plane.x>W-margin){plane.x=W-margin;plane.vx=Math.min(0,plane.vx);}
+  if(plane.y<margin){plane.y=margin;plane.vy=Math.max(0,plane.vy);}
+  if(plane.y>H-margin){plane.y=H-margin;plane.vy=Math.min(0,plane.vy);}
+  plane.trail.push({x:plane.x,y:plane.y});
+  if(plane.trail.length>28) plane.trail.shift();
+
+  // primary
+  if(plane.reloading){ plane.reloadTimer-=dt; if(plane.reloadTimer<=0){plane.ammo=plane.weaponData.mag;plane.reloading=false;} }
+  plane.shootTimer=Math.max(0,plane.shootTimer-dt);
+  const wd=plane.weaponData;
+  // warmup logic
+  if(wd.warmup){
+    if(shoot&&plane.ammo>0) plane.warmupTimer=Math.min(wd.warmup,plane.warmupTimer+dt);
+    else plane.warmupTimer=0;
+  }
+  const warmedUp=!wd.warmup||(plane.warmupTimer>=wd.warmup);
+  // overheat logic
+  if(wd.maxHeat){
+    if(!shoot||plane.overheated) plane.heat=Math.max(0,plane.heat-wd.coolRate*dt);
+    if(plane.overheated&&plane.heat<=0) plane.overheated=false;
+  }
+  const notOverheated=!wd.maxHeat||!plane.overheated;
+  // aiming delay logic (sniper)
+  if(wd.aimDelay){
+    if(shoot&&plane.ammo>0&&plane.shootTimer<=0) plane.aimingTimer=Math.min(wd.aimDelay,plane.aimingTimer+dt);
+    else plane.aimingTimer=0;
+  }
+  const aimed=!wd.aimDelay||(plane.aimingTimer>=wd.aimDelay);
+  const bullets=[];
+  if(shoot&&!plane.reloading&&plane.shootTimer<=0&&plane.ammo>0&&warmedUp&&aimed&&notOverheated){
+    plane.shootTimer=1/wd.rof;
+    plane.ammo--;
+    if(plane.ammo===0&&!wd.noReload){plane.reloading=true;plane.reloadTimer=wd.reload;}
+    plane.aimingTimer=0;
+    if(wd.maxHeat){
+      plane.heat+=wd.heatPerShot;
+      if(plane.heat>=wd.maxHeat){ plane.heat=wd.maxHeat; plane.overheated=true; }
+    }
+    const nb={...makeBullet(plane,'pri',!!wd.aimDelay), color:plane.planeData.color};
+    if(wd.bouncing) nb.bounces=2;
+    bullets.push(nb);
+  }
+
+  // secondary - pass raw key state for auto-fire
+  const rawSecKeyHeld = plane===game.p1 ? (KEYS['KeyE']) : (KEYS['Slash']);
+  const secBullets=tickSecondary(plane,secFire,rawSecKeyHeld,dump,dt);
+  if(secBullets) (Array.isArray(secBullets)?secBullets:[secBullets]).forEach(b=>bullets.push({...b, color:'#fb923c'}));
+
+  return bullets;
+}
+
+function update(dt){
+  if(game.over) return;
+
+  const snap1SecFire=p1SecFire; p1SecFire=false;
+  const snap2SecFire=p2SecFire; p2SecFire=false;
+  const snap1Dump=p1Dump; p1Dump=false;
+  const snap2Dump=p2Dump; p2Dump=false;
+
+  const b1=controlPlane(game.p1, KEYS['KeyW'],KEYS['KeyA'],KEYS['KeyD'], KEYS['Space']||KEYS['KeyS'], snap1SecFire,snap1Dump, KEYS['KeyQ'], dt);
+  const b2=controlPlane(game.p2, KEYS['ArrowUp'],KEYS['ArrowLeft'],KEYS['ArrowRight'], KEYS['Enter']||KEYS['ArrowDown'], snap2SecFire,snap2Dump, KEYS['ShiftLeft']||KEYS['ShiftRight'], dt);
+
+  [...b1,...b2].forEach(b=>game.bullets.push(b));
+
+  // auto-shoot logic
+  [game.p1,game.p2].forEach((plane,idx)=>{
+    if(!plane.alive||!sel[idx===0?'p1':'p2'].autoShoot||plane.reloading||plane.shootTimer>0||plane.ammo===0) return;
+    const opponent=idx===0?game.p2:game.p1;
+    if(!opponent.alive) return;
+    // check if aimed at opponent
+    const dx=opponent.x-plane.x, dy=opponent.y-plane.y;
+    const angleToOpp=Math.atan2(dy,dx);
+    const angleDiff=Math.abs(angleToOpp-plane.angle);
+    const normalizedDiff=Math.min(angleDiff,Math.PI*2-angleDiff);
+    if(normalizedDiff<Math.PI/36){ // aimed within 5 degrees
+      const wd=plane.weaponData;
+      plane.shootTimer=1/wd.rof;
+      plane.ammo--;
+      if(plane.ammo===0&&!wd.noReload){plane.reloading=true;plane.reloadTimer=wd.reload;}
+      game.bullets.push({...makeBullet(plane,'pri',!!wd.aimDelay), color:plane.planeData.color});
+    }
+  });
+
+  for(let i=game.bullets.length-1;i>=0;i--){
+    const b=game.bullets[i];
+    const px=b.x, py=b.y; // prev pos
+    b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt;
+    const target=b.owner===game.p1?game.p2:game.p1;
+    if(target.alive&&!isInvincible(target)){
+      // swept collision (line to circle)
+      const dx=b.x-px, dy=b.y-py, tx=target.x-px, ty=target.y-py;
+      const len2=dx*dx+dy*dy;
+      const t=len2>0?Math.max(0,Math.min(1,(tx*dx+ty*dy)/len2)):0;
+      const cx=px+t*dx-target.x, cy=py+t*dy-target.y;
+      if(Math.hypot(cx,cy)<18){
+        target.hp-=b.dmg*dmgMult(target);
+        for(let k=0;k<4;k++) spawnParticle(b.x,b.y,b.color);
+        game.bullets.splice(i,1);
+        if(target.hp<=0){target.hp=0;target.alive=false;}
+        continue;
+      }
+    }
+    // obstacle collision — swept line vs AABB
+    const obs=(sel.map||MAPS[0]).obstacles;
+    let hitObs=false;
+    for(const o of obs){
+      const hit=sweepLineRect(px,py,b.x,b.y,o.x,o.y,o.w,o.h);
+      if(hit){
+        if(b.bounces!==undefined){
+          if(hit.nx!==0) b.vx*=-1; else b.vy*=-1;
+          // push bullet outside wall
+          b.x=px+hit.t*(b.x-px)+hit.nx*0.5;
+          b.y=py+hit.t*(b.y-py)+hit.ny*0.5;
+          if(b.bounces<=0){
+            for(let k=0;k<6;k++) spawnParticle(b.x,b.y,'#f0c040');
+            game.bullets.splice(i,1); hitObs=true;
+          } else { b.bounces--; }
+        } else {
+          game.bullets.splice(i,1); hitObs=true;
+        }
+        break;
+      }
+    }
+    if(hitObs) continue;
+    // wall bounce for BB-10
+    if(b.bounces!==undefined){
+      if(b.x<=0||b.x>=W){ b.vx*=-1; b.x=Math.max(1,Math.min(W-1,b.x)); }
+      if(b.y<=0||b.y>=H){ b.vy*=-1; b.y=Math.max(1,Math.min(H-1,b.y)); }
+      if(b.x<=0||b.x>=W||b.y<=0||b.y>=H){
+        b.bounces--;
+        if(b.bounces<0){ for(let k=0;k<6;k++) spawnParticle(b.x,b.y,'#f0c040'); game.bullets.splice(i,1); continue; }
+      }
+    }
+    if(b.life<=0||b.x<-50||b.x>W+50||b.y<-50||b.y>H+50) game.bullets.splice(i,1);
+  }
+
+  for(let i=game.particles.length-1;i>=0;i--){
+    const p=game.particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt;
+    if(p.life<=0) game.particles.splice(i,1);
+  }
+
+  if(!game.p1.alive||!game.p2.alive){ game.over=true; setTimeout(showResult,600); }
+  updateHUD();
+}
+
+function updateHUD(){
+  const p1=game.p1,p2=game.p2;
+  document.getElementById('p1-hp-bar').style.width=(p1.hp/p1.maxHp*100)+'%';
+  document.getElementById('p2-hp-bar').style.width=(p2.hp/p2.maxHp*100)+'%';
+  const ammoStr=p=>{
+    if(p.reloading) return `RLD ${p.reloadTimer.toFixed(1)}s`;
+    if(p.weaponData.noReload&&p.ammo===0) return `EMPTY`;
+    if(p.weaponData.maxHeat&&p.overheated) return `OVERHEAT`;
+    if(p.weaponData.warmup&&p.ammo>0&&p.warmupTimer<p.weaponData.warmup&&p.warmupTimer>0)
+      return `WARMUP ${((p.warmupTimer/p.weaponData.warmup)*100).toFixed(0)}%`;
+    if(p.weaponData.aimDelay&&p.ammo>0&&p.aimingTimer>0&&p.aimingTimer<p.weaponData.aimDelay)
+      return `AIM ${((p.aimingTimer/p.weaponData.aimDelay)*100).toFixed(0)}%`;
+    return `${p.ammo}/${p.weaponData.mag}`;
+  };
+  // heat bars
+  ['p1','p2'].forEach(pid=>{
+    const p=game[pid], wd=p.weaponData;
+    let el=document.getElementById(`${pid}-heat`);
+    if(wd.maxHeat){
+      if(!el){
+        el=document.createElement('div');
+        el.id=`${pid}-heat`;
+        el.style.cssText='margin-top:2px;height:4px;border-radius:3px;overflow:hidden;background:#222;border:1px solid #333;';
+        el.innerHTML='<div style="height:100%;border-radius:3px;transition:width 0.1s,background 0.1s"></div>';
+        document.getElementById(`${pid}-ammo`).parentNode.appendChild(el);
+      }
+      const pct=(p.heat/wd.maxHeat)*100;
+      const bar=el.firstChild;
+      bar.style.width=pct+'%';
+      bar.style.background=p.overheated?'#ef4444':pct>60?'#f97316':'#facc15';
+      el.style.display='block';
+    } else if(el){ el.style.display='none'; }
+  });
+  document.getElementById('p1-ammo').textContent=ammoStr(p1);
+  document.getElementById('p2-ammo').textContent=ammoStr(p2);
+
+  const secStr=p=>{
+    const s=p.sec,sd=p.secData;
+    if(s.reloading) return `RLD ${s.reloadTimer.toFixed(1)}s`;
+    if(sd.mode==='revolver'&&s.dumpQueue>0) return `DUMP ${s.dumpQueue}`;
+    return `${s.ammo}/${sd.mag}`;
+  };
+  document.getElementById('p1-sec-ammo').textContent=`[${sel.p1.secondary.label}] ${secStr(p1)}`;
+  document.getElementById('p2-sec-ammo').textContent=`[${sel.p2.secondary.label}] ${secStr(p2)}`;
+
+  const abilBar=(p,barId,nameId)=>{
+    const ab=p.abilityData; let pct,label;
+    if(p.abilityActive){ pct=(p.abilityTimer/ab.duration)*100; label=ab.label.toUpperCase()+' ACTIVE'; document.getElementById(barId).style.background='#a78bfa'; }
+    else if(p.abilityCooldown>0){ pct=((ab.cooldown-p.abilityCooldown)/ab.cooldown)*100; label=`CD ${p.abilityCooldown.toFixed(1)}s`; document.getElementById(barId).style.background='#444'; }
+    else { pct=100; label=ab.label.toUpperCase()+' READY'; document.getElementById(barId).style.background='#a78bfa'; }
+    document.getElementById(barId).style.width=pct+'%';
+    document.getElementById(nameId).textContent=label;
+  };
+  abilBar(p1,'p1-ability-bar','p1-ability-name');
+  abilBar(p2,'p2-ability-bar','p2-ability-name');
+}
+
+function showResult(){
+  const ov=document.getElementById('overlay'),wt=document.getElementById('winner-text'),sub=document.getElementById('overlay-sub');
+  if(!game.p1.alive&&!game.p2.alive){ wt.textContent='DRAW!'; wt.style.color='#f0c040'; sub.textContent='Both planes destroyed.'; }
+  else if(!game.p2.alive){ wt.textContent='PLAYER 1 WINS!'; wt.style.color='#4fc3f7'; sub.textContent=`${sel.p1.plane.label} · ${sel.p1.weapon.label} · ${sel.p1.secondary.label} · ${sel.p1.ability.label}`; }
+  else { wt.textContent='PLAYER 2 WINS!'; wt.style.color='#f87171'; sub.textContent=`${sel.p2.plane.label} · ${sel.p2.weapon.label} · ${sel.p2.secondary.label} · ${sel.p2.ability.label}`; }
+  ov.style.display='block';
+}
+
+// ─── DRAW ─────────────────────────────────────────────────────────────────────
+function drawPlane(plane, color){
+  if(plane.trail.length>1){
+    for(let i=1;i<plane.trail.length;i++){
+      const a=i/plane.trail.length*0.4;
+      ctx.strokeStyle=`rgba(${hexToRgb(color)},${a})`; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(plane.trail[i-1].x,plane.trail[i-1].y); ctx.lineTo(plane.trail[i].x,plane.trail[i].y); ctx.stroke();
+    }
+  }
+  if(!plane.alive) return;
+  ctx.save(); ctx.translate(plane.x,plane.y);
+  if(plane.abilityActive&&plane.abilityData.id==='shield'){
+    ctx.strokeStyle=`rgba(167,139,250,${0.4+0.3*Math.sin(Date.now()/150)})`; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.stroke();
+  }
+  if(plane.abilityActive&&plane.abilityData.id==='evasive') ctx.globalAlpha=0.5+0.5*Math.abs(Math.sin(Date.now()/80));
+  ctx.rotate(plane.angle);
+  if(plane.abilityActive&&plane.abilityData.id==='afterburner'){ ctx.shadowColor='#f0c040'; ctx.shadowBlur=18; }
+  const shape=plane.planeData.shape||'fighter';
+  ctx.fillStyle=color;
+  const c2=color+'aa', c3=color+'66';
+  if(shape==='fighter'){
+    // classic pointed fighter
+    ctx.beginPath(); ctx.moveTo(22,0); ctx.lineTo(-14,-8); ctx.lineTo(-10,0); ctx.lineTo(-14,8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(2,0); ctx.lineTo(-8,-18); ctx.lineTo(-14,-18); ctx.lineTo(-12,0); ctx.lineTo(-14,18); ctx.lineTo(-8,18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-14,-10); ctx.lineTo(-18,-10); ctx.lineTo(-16,0); ctx.lineTo(-18,10); ctx.lineTo(-14,10); ctx.closePath(); ctx.fill();
+  } else if(shape==='heavy'){
+    // wide heavy body
+    ctx.beginPath(); ctx.moveTo(20,0); ctx.lineTo(-16,-10); ctx.lineTo(-12,0); ctx.lineTo(-16,10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(4,0); ctx.lineTo(-6,-22); ctx.lineTo(-16,-22); ctx.lineTo(-14,0); ctx.lineTo(-16,22); ctx.lineTo(-6,22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(-16,-12); ctx.lineTo(-22,-12); ctx.lineTo(-20,0); ctx.lineTo(-22,12); ctx.lineTo(-16,12); ctx.closePath(); ctx.fill();
+  } else if(shape==='bomber'){
+    // wide fat body, short stubby wings
+    ctx.beginPath(); ctx.ellipse(0,0,20,10,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-8,-20); ctx.lineTo(-16,-20); ctx.lineTo(-14,0); ctx.lineTo(-16,20); ctx.lineTo(-8,20); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(22,0); ctx.lineTo(16,-5); ctx.lineTo(16,5); ctx.closePath(); ctx.fill();
+  } else if(shape==='scout'){
+    // slim, long needle
+    ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(-18,-5); ctx.lineTo(-14,0); ctx.lineTo(-18,5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(4,0); ctx.lineTo(-4,-14); ctx.lineTo(-12,-14); ctx.lineTo(-10,0); ctx.lineTo(-12,14); ctx.lineTo(-4,14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(-13,0); ctx.lineTo(-16,-8); ctx.lineTo(-20,-8); ctx.lineTo(-18,0); ctx.lineTo(-20,8); ctx.lineTo(-16,8); ctx.closePath(); ctx.fill();
+  } else if(shape==='dart'){
+    // pure dart, delta wing
+    ctx.beginPath(); ctx.moveTo(24,0); ctx.lineTo(-12,-6); ctx.lineTo(-10,0); ctx.lineTo(-12,6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(8,0); ctx.lineTo(-12,-16); ctx.lineTo(-12,0); ctx.lineTo(-12,16); ctx.closePath(); ctx.fill();
+  } else if(shape==='tank'){
+    // chunky block
+    ctx.beginPath(); ctx.moveTo(18,0); ctx.lineTo(-12,-12); ctx.lineTo(-12,12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(2,0); ctx.lineTo(-4,-24); ctx.lineTo(-14,-24); ctx.lineTo(-12,0); ctx.lineTo(-14,24); ctx.lineTo(-4,24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-14,-14); ctx.lineTo(-22,-14); ctx.lineTo(-20,0); ctx.lineTo(-22,14); ctx.lineTo(-14,14); ctx.closePath(); ctx.fill();
+  } else if(shape==='lance'){
+    // very long needle
+    ctx.beginPath(); ctx.moveTo(30,0); ctx.lineTo(-20,-4); ctx.lineTo(-16,0); ctx.lineTo(-20,4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(-6,-12); ctx.lineTo(-14,-12); ctx.lineTo(-12,0); ctx.lineTo(-14,12); ctx.lineTo(-6,12); ctx.closePath(); ctx.fill();
+  } else if(shape==='striker'){
+    // swept aggressive wings
+    ctx.beginPath(); ctx.moveTo(22,0); ctx.lineTo(-12,-9); ctx.lineTo(-8,0); ctx.lineTo(-12,9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(-4,-20); ctx.lineTo(-14,-16); ctx.lineTo(-10,0); ctx.lineTo(-14,16); ctx.lineTo(-4,20); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(-12,-11); ctx.lineTo(-20,-8); ctx.lineTo(-18,0); ctx.lineTo(-20,8); ctx.lineTo(-12,11); ctx.closePath(); ctx.fill();
+  } else if(shape==='rocket'){
+    // sleek rocket with fins
+    ctx.beginPath(); ctx.moveTo(24,0); ctx.lineTo(-16,-7); ctx.lineTo(-12,0); ctx.lineTo(-16,7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(-12,-16); ctx.lineTo(-18,-16); ctx.lineTo(-16,0); ctx.lineTo(-18,16); ctx.lineTo(-12,16); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(24,0); ctx.lineTo(16,-8); ctx.lineTo(14,0); ctx.lineTo(16,8); ctx.closePath(); ctx.fill();
+  } else if(shape==='speed'){
+    // flat delta racer
+    ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(-10,-5); ctx.lineTo(-8,0); ctx.lineTo(-10,5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(-10,-18); ctx.lineTo(-10,0); ctx.lineTo(-10,18); ctx.closePath(); ctx.fill();
+  } else if(shape==='mid'){
+    // balanced medium
+    ctx.beginPath(); ctx.moveTo(20,0); ctx.lineTo(-14,-8); ctx.lineTo(-10,0); ctx.lineTo(-14,8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-8,-16); ctx.lineTo(-14,-16); ctx.lineTo(-12,0); ctx.lineTo(-14,16); ctx.lineTo(-8,16); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-14,-9); ctx.lineTo(-18,-9); ctx.lineTo(-16,0); ctx.lineTo(-18,9); ctx.lineTo(-14,9); ctx.closePath(); ctx.fill();
+  } else if(shape==='brawler'){
+    // wide aggressive frame
+    ctx.beginPath(); ctx.moveTo(18,0); ctx.lineTo(-14,-11); ctx.lineTo(-10,0); ctx.lineTo(-14,11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c2; ctx.beginPath(); ctx.moveTo(2,0); ctx.lineTo(-6,-22); ctx.lineTo(-14,-20); ctx.lineTo(-12,0); ctx.lineTo(-14,20); ctx.lineTo(-6,22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c3; ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-14,-13); ctx.lineTo(-22,-11); ctx.lineTo(-20,0); ctx.lineTo(-22,11); ctx.lineTo(-14,13); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBullet(b){
+  const isPri=b.type==='pri', isSniper=b.isSniper;
+  ctx.save();
+  if(isSniper){
+    ctx.strokeStyle='#ffeb3b'; ctx.lineWidth=1.5; ctx.shadowColor='#ffeb3b'; ctx.shadowBlur=10;
+    ctx.beginPath(); ctx.arc(b.x,b.y,2.5,0,Math.PI*2); ctx.stroke();
+  } else {
+    ctx.shadowColor=b.color; ctx.shadowBlur=isPri?6:4;
+    ctx.fillStyle=b.color;
+    ctx.beginPath(); ctx.arc(b.x,b.y,isPri?3:2,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// swept line segment vs AABB — returns {t, nx, ny} of first hit or null
+function sweepLineRect(ax,ay,bx,by,rx,ry,rw,rh){
+  const dx=bx-ax, dy=by-ay;
+  let tmin=0, tmax=1, nx=0, ny=0;
+  const tests=[
+    {axis:'x', t:(rx-ax)/dx,      n:-1, m:0},
+    {axis:'x', t:(rx+rw-ax)/dx,   n:1,  m:0},
+    {axis:'y', t:(ry-ay)/dy,      n:0,  m:-1},
+    {axis:'y', t:(ry+rh-ay)/dy,   n:0,  m:1},
+  ];
+  for(const s of tests){
+    const t=s.t;
+    if(!isFinite(t)) continue;
+    const hx=ax+dx*t, hy=ay+dy*t;
+    if(s.axis==='x'&&(hy<ry||hy>ry+rh)) continue;
+    if(s.axis==='y'&&(hx<rx||hx>rx+rw)) continue;
+    if(t>tmin&&t<=tmax){ tmin=t; nx=s.n; ny=s.m; }
+  }
+  if(nx===0&&ny===0) return null; // no face hit
+  // also confirm point is actually entering rect
+  const mid=tmin*0.5; const mx=ax+dx*mid, my=ay+dy*mid;
+  const inside=mx>rx&&mx<rx+rw&&my>ry&&my<ry+rh;
+  if(!inside&&tmin<=0) return null;
+  return {t:tmin,nx,ny};
+}
+
+const rgbCache={};
+function hexToRgb(hex){
+  if(rgbCache[hex]) return rgbCache[hex];
+  rgbCache[hex]=`${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)}`;
+  return rgbCache[hex];
+}
+
+function draw(){
+  const map=sel.map||MAPS[0];
+  ctx.fillStyle=map.bg; ctx.fillRect(0,0,W,H);
+
+  // stars for space map
+  if(map.stars){
+    ctx.fillStyle='#ffffff';
+    for(let i=0;i<120;i++){
+      const sx=(i*137.5+13)%W, sy=(i*97.3+7)%H;
+      ctx.globalAlpha=0.3+0.4*((i%3)/3);
+      ctx.fillRect(sx,sy,i%4===0?2:1,i%4===0?2:1);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  ctx.strokeStyle=map.grid||'#ffffff08'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // obstacles
+  if(map.obstacles.length){
+    map.obstacles.forEach(o=>{
+      ctx.fillStyle='#ffffff18'; ctx.strokeStyle='#ffffff33'; ctx.lineWidth=2;
+      ctx.fillRect(o.x,o.y,o.w,o.h);
+      ctx.strokeRect(o.x,o.y,o.w,o.h);
+    });
+  }
+
+  // sniper aiming paths
+  [game.p1,game.p2].forEach(p=>{
+    if(p.alive&&p.weaponData.aimDelay&&p.aimingTimer>0&&p.aimingTimer<p.weaponData.aimDelay){
+      const alpha=(p.aimingTimer/p.weaponData.aimDelay)*0.6;
+      ctx.globalAlpha=alpha;
+      ctx.strokeStyle=sel.p1===sel.p1||game.p1===p?'#4fc3f7':'#f87171';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(p.x,p.y);
+      const aimDist=800;
+      ctx.lineTo(p.x+Math.cos(p.angle)*aimDist, p.y+Math.sin(p.angle)*aimDist);
+      ctx.stroke();
+    }
+  });
+  ctx.globalAlpha=1;
+
+  game.particles.forEach(p=>{
+    ctx.globalAlpha=p.life/p.maxLife*0.8; ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  game.bullets.forEach(drawBullet);
+  drawPlane(game.p1,sel.p1.plane.color);
+  drawPlane(game.p2,sel.p2.plane.color);
+  [game.p1,game.p2].forEach(p=>{
+    if(!p.alive){
+      ctx.save(); ctx.globalAlpha=0.7;
+      const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,30);
+      g.addColorStop(0,'#fff'); g.addColorStop(0.3,'#f0c040'); g.addColorStop(1,'transparent');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,30,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+  });
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────────
+function buildMapSelect() {
+  const mg=document.getElementById('map-select');
+  mg.innerHTML='';
+  MAPS.forEach(m=>{
+    const d=document.createElement('div');
+    d.className='map-card'; d.id=`map-${m.id}`;
+    // mini preview canvas
+    const cv=document.createElement('canvas');
+    cv.className='map-preview'; cv.width=80; cv.height=45;
+    const cx=cv.getContext('2d');
+    cx.fillStyle=m.bg; cx.fillRect(0,0,80,45);
+    cx.strokeStyle=m.grid||'#ffffff08'; cx.lineWidth=0.5;
+    for(let x=0;x<80;x+=16){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,45);cx.stroke();}
+    for(let y=0;y<45;y+=16){cx.beginPath();cx.moveTo(0,y);cx.lineTo(80,y);cx.stroke();}
+    if(m.obstacles.length){
+      cx.fillStyle='#ffffff22';
+      m.obstacles.forEach(o=>{
+        cx.fillRect(o.x/900*80,o.y/480*45,o.w/900*80,o.h/480*45);
+      });
+    }
+    d.innerHTML=`<div class="map-name">${m.label}</div>`;
+    d.appendChild(cv);
+    d.onclick=()=>selectMap(m);
+    mg.appendChild(d);
+  });
+}
+buildSetup();
+buildMapSelect();
+</script>
+</body>
+</html>
