@@ -3,26 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <title>Plane Fight</title>
+<!-- the bar of sushigamelab.com: back, rankings, language, account. On any other site there is no such file, and the game plays without. -->
+<script src="/sushi.js" data-game="planefight" data-needs="computer"></script>
+<script src="zh.js"></script>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
-body { background:#0d1b2a; font-family:'Courier New',monospace; color:#eee; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; }
+body { background:#0d1b2a; font-family:'Courier New',monospace; color:#eee; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding-top:var(--sushi-bar, 0px); }
 
 /* SETUP SCREEN */
-#setup-screen { display:flex; flex-direction:column; align-items:center; gap:20px; width:960px; }
+#setup-screen { display:flex; flex-direction:column; align-items:center; gap:20px; width:960px; padding:20px 0; }
 #setup-screen h1 { font-size:2rem; letter-spacing:4px; color:#f0c040; text-transform:uppercase; }
 .setup-players { display:flex; gap:30px; width:100%; }
 .player-setup { flex:1; background:#111827; border-radius:10px; padding:18px; border:2px solid #334; }
 .player-setup h2 { font-size:1rem; letter-spacing:2px; margin-bottom:14px; }
 .p1-title { color:#4fc3f7; border-color:#1e40af; }
 .p2-title { color:#f87171; border-color:#7f1d1d; }
-.section-label { font-size:0.65rem; color:#888; letter-spacing:2px; margin-bottom:8px; text-transform:uppercase; }
+.section-label { font-size:0.78rem; color:#aaa; letter-spacing:2px; margin-bottom:8px; text-transform:uppercase; }
 .plane-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
 .plane-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:10px; cursor:pointer; transition:all 0.15s; }
 .plane-card:hover { border-color:#555; background:#263348; }
 .plane-card.selected-p1 { border-color:#4fc3f7; background:#0c2a3e; }
 .plane-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
 .plane-name { font-size:0.85rem; font-weight:bold; letter-spacing:1px; color:#f0c040; }
-.plane-stats { font-size:0.6rem; color:#aaa; margin-top:4px; line-height:1.6; }
+.plane-stats { font-size:0.74rem; color:#aaa; margin-top:4px; line-height:1.6; }
 .plane-stats span { color:#ccc; }
 .weapon-list { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
 .weapon-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:8px 10px; cursor:pointer; transition:all 0.15s; }
@@ -31,7 +34,7 @@ body { background:#0d1b2a; font-family:'Courier New',monospace; color:#eee; disp
 .weapon-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
 .weapon-card.incompatible { opacity:0.3; cursor:not-allowed; }
 .weapon-name { font-size:0.8rem; font-weight:bold; color:#f0c040; }
-.weapon-stats { font-size:0.58rem; color:#aaa; margin-top:3px; line-height:1.6; }
+.weapon-stats { font-size:0.74rem; color:#aaa; margin-top:3px; line-height:1.6; }
 .weapon-stats span { color:#ccc; }
 .ability-list { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
 .ability-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:8px 10px; cursor:pointer; transition:all 0.15s; }
@@ -39,7 +42,7 @@ body { background:#0d1b2a; font-family:'Courier New',monospace; color:#eee; disp
 .ability-card.selected-p1 { border-color:#4fc3f7; background:#0c2a3e; }
 .ability-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
 .ability-name { font-size:0.8rem; font-weight:bold; color:#a78bfa; }
-.ability-stats { font-size:0.58rem; color:#aaa; margin-top:3px; line-height:1.6; }
+.ability-stats { font-size:0.74rem; color:#aaa; margin-top:3px; line-height:1.6; }
 .ability-stats span { color:#ccc; }
 .secondary-list { display:flex; flex-direction:column; gap:6px; }
 .secondary-card { background:#1e293b; border:2px solid #334; border-radius:7px; padding:8px 10px; cursor:pointer; transition:all 0.15s; }
@@ -47,11 +50,11 @@ body { background:#0d1b2a; font-family:'Courier New',monospace; color:#eee; disp
 .secondary-card.selected-p1 { border-color:#4fc3f7; background:#0c2a3e; }
 .secondary-card.selected-p2 { border-color:#f87171; background:#3e0c0c; }
 .secondary-name { font-size:0.8rem; font-weight:bold; color:#fb923c; }
-.secondary-stats { font-size:0.58rem; color:#aaa; margin-top:3px; line-height:1.6; }
+.secondary-stats { font-size:0.74rem; color:#aaa; margin-top:3px; line-height:1.6; }
 .secondary-stats span { color:#ccc; }
 .setup-bottom { display:flex; flex-direction:column; align-items:center; gap:10px; }
-.controls-hint { font-size:0.6rem; color:#666; text-align:center; line-height:1.8; }
-.auto-shoot-toggle { margin-top:14px; display:flex; gap:10px; justify-content:center; align-items:center; font-size:0.7rem; }
+.controls-hint { font-size:0.8rem; color:#aaa; text-align:center; line-height:1.8; }
+.auto-shoot-toggle { margin-top:14px; display:flex; gap:10px; justify-content:center; align-items:center; font-size:0.8rem; }
 .auto-shoot-btn { padding:6px 12px; border:1px solid #334; border-radius:5px; cursor:pointer; background:#1e293b; color:#eee; transition:all 0.2s; }
 .auto-shoot-btn.active { background:#a78bfa; color:#111; font-weight:bold; }
 .map-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%; }
@@ -73,12 +76,13 @@ body { background:#0d1b2a; font-family:'Courier New',monospace; color:#eee; disp
 .hp-bar { height:100%; border-radius:4px; transition:width 0.15s; }
 #p1-hp-bar { background:linear-gradient(90deg,#4fc3f7,#0288d1); }
 #p2-hp-bar { background:linear-gradient(90deg,#f87171,#c62828); float:right; }
-.hud-row { display:flex; gap:8px; margin-top:2px; font-size:0.58rem; color:#aaa; align-items:center; flex-wrap:wrap; }
+.hud-row { display:flex; gap:8px; margin-top:3px; font-size:0.72rem; color:#bbb; align-items:center; flex-wrap:wrap; }
 .hud-ability-bar-wrap { flex:1; background:#1a1a2e; border-radius:3px; height:5px; overflow:hidden; border:1px solid #334; min-width:30px; }
 .hud-ability-bar { height:100%; border-radius:3px; background:#a78bfa; transition:width 0.1s; }
 #hud-status { text-align:center; font-size:0.8rem; color:#aaa; min-width:100px; }
 canvas { border:2px solid #334; border-radius:6px; display:block; }
-#game-info { margin-top:6px; font-size:0.55rem; color:#555; letter-spacing:1px; text-align:center; }
+#game-info { margin-top:8px; font-size:0.74rem; line-height:1.6; color:#999; text-align:center; }
+#sushi-ticket { margin-top:18px; }
 
 /* OVERLAY */
 #overlay { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.9); border:2px solid #f0c040; border-radius:12px; padding:32px 48px; text-align:center; display:none; z-index:10; }
@@ -175,82 +179,11 @@ canvas { border:2px solid #334; border-radius:6px; display:block; }
     </div>
   </div>
   <div id="game-info">
-    P1: W throttle | A/D turn | SPACE/S primary | E secondary | R dump | Q ability &nbsp;&nbsp;
-    P2: ↑ throttle | ←/→ turn | ENTER/↓ primary | / secondary | . dump | SHIFT ability
+    <div>P1: W throttle | A/D turn | SPACE/S primary | E secondary | R dump | Q ability</div>
+    <div>P2: ↑ throttle | ←/→ turn | ENTER/↓ primary | / secondary | . dump | SHIFT ability</div>
   </div>
 </div>
 
-<script>
-// ── Sushi ID: this game's board on sushigamelab.com ─────────────────────────
-// Everything here is optional. Anywhere else, or when the account service is
-// down, nothing is sent, nothing is shown and the game plays as always.
-// How it works: api/README.md in the sushigamelab repository, "For games".
-const sushiBoard = (() => {
-  const GAME = 'planefight', BOARD = 'wins', TOO_SHORT = 10000;   // the board refuses rounds under 10 seconds
-  const SITTING = true;      // true: one run can span several rounds, so short rounds are not lost
-  const label = n => [`Player 1: ${n} ${n === 1 ? 'win' : 'wins'}`, `玩家 1 赢了 ${n} 场`];          // the score in words: [English, Chinese]
-  const place = () => document.getElementById('overlay');
-  let run = null, readyAt = Infinity, screen = 0, best = 0, waiting = false;
-
-  if (/^(sushigamelab\.com|localhost|127\.0\.0\.1)$/.test(location.hostname))
-    document.head.append(Object.assign(document.createElement('script'), { src: '/account.js', onload() { if (waiting) open(); } }));
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.style.cssText = 'display:none;pointer-events:auto;border:0;border-radius:8px;padding:11px 20px;font:bold 15px/1.3 system-ui,sans-serif;letter-spacing:0;text-transform:none;width:auto;margin:16px auto 0';
-  button.onmousedown = event => event.preventDefault();   // keeps the focus off it: Space belongs to the game
-  button.onclick = () => window.SushiID?.open('claim');
-
-  function show(value, { held, weekRank }) {
-    const zh = window.SushiID.lang === 'zh' ? 1 : 0;
-    // With an account the rank is that of the player's best, which may not be this round.
-    const rank = !weekRank ? '' : held ? [` · #${weekRank} this week`, ` · 本周第 ${weekRank} 名`][zh] : [` · you are #${weekRank} this week`, ` · 你现在是本周第 ${weekRank} 名`][zh];
-    button.textContent = label(value)[zh] + rank + (held ? [' — put it on the board', '，点这里上榜'][zh] : '');
-    button.disabled = !held;
-    button.style.background = held ? '#f0c040' : '#1f3b2a';
-    button.style.color = held ? '#111' : '#9fe8b8';
-    button.style.cursor = held ? 'pointer' : 'default';
-    button.style.display = 'block';
-    place().append(button);
-  }
-  function hide() { screen++; button.style.display = 'none'; }
-
-  function open() {               // begins a run; in a sitting, only when none is going
-    if (SITTING && run) return;
-    readyAt = Infinity;
-    waiting = !window.SushiID;    // the round began before the script was there: open() again then
-    if (waiting) return;
-    const mine = run = window.SushiID.startRun(GAME, BOARD);
-    mine.then(() => { if (run === mine) readyAt = performance.now(); });
-  }
-  async function finish(value) {
-    if (SITTING) value = best = Math.max(best, value);
-    if (!run || value < 1) return;
-    const mine = run, now = screen, left = readyAt + TOO_SHORT - performance.now();
-    if (left > 0) {               // in a sitting: try again if the player is still looking at the result by then
-      if (SITTING && left < TOO_SHORT * 2) setTimeout(() => { if (now === screen) finish(value); }, left + 50);
-      return;
-    }
-    run = null;
-    const result = await window.SushiID.finishRun(mine, value);
-    if (!result.ok) return;
-    if (best === value) best = 0;
-    if (now === screen) show(value, result);
-  }
-  window.addEventListener('sgl:claimed', hide);
-
-  // Wins in one sitting. They start over when somebody else signs in.
-  let wins = 0, player = null;
-  window.addEventListener('sgl:authchange', ({ detail }) => {
-    if (detail && player && detail.id !== player) wins = best = 0;
-    if (detail) player = detail.id;
-  });
-  const win = () => finish(++wins);
-  const zero = () => { wins = best = 0; hide(); };
-
-  return { start() { hide(); open(); }, open, finish, hide, win, zero };
-})();
-</script>
 <script>
 // ─── DATA ────────────────────────────────────────────────────────────────────
 const MAPS = [
@@ -382,7 +315,7 @@ function buildSetup() {
     WEAPONS.forEach(w => {
       const d = document.createElement('div');
       d.className='weapon-card'; d.id=`${p}-weapon-${w.id}`;
-      d.innerHTML=`<div class="weapon-name">${w.label} <span style="color:#666;font-size:0.55rem">wt:${w.weight}</span></div>
+      d.innerHTML=`<div class="weapon-name">${w.label} <span style="color:#999;font-size:0.7rem">wt:${w.weight}</span></div>
         <div class="weapon-stats">DMG:<span>${w.dmg}</span> ROF:<span>${w.rof}/s</span> MAG:<span>${w.mag}</span> RLD:<span>${w.reload}s</span></div>`;
       d.onclick=()=>selectWeapon(p,w,d);
       wg.appendChild(d);
@@ -394,7 +327,7 @@ function buildSetup() {
       const extra = s.mode==='revolver'
         ? ` &nbsp; DUMP:<span>all in ${s.dumpTime}s</span>` : '';
       d.innerHTML=`<div class="secondary-name">${s.label}</div>
-        <div class="secondary-stats">DMG:<span>${s.dmg}</span> MAG:<span>${s.mag}</span> RLD:<span>${s.reload}s</span>${extra}<br><span style="color:#777">${s.desc}</span></div>`;
+        <div class="secondary-stats">DMG:<span>${s.dmg}</span> MAG:<span>${s.mag}</span> RLD:<span>${s.reload}s</span>${extra}<br><span style="color:#999">${s.desc}</span></div>`;
       d.onclick=()=>selectSecondary(p,s,d);
       sg.appendChild(d);
     });
@@ -481,9 +414,10 @@ let p1SecFire=false, p2SecFire=false;
 // Revolver dump flags
 let p1Dump=false, p2Dump=false;
 
-// The board counts Player 1's wins: whoever signs in flies Player 1. A fight counts only when
-// somebody touched Player 2's keys.
-let p2Played=false;
+// The board counts Player 1's wins in one sitting: whoever signs in flies Player 1. A fight counts
+// only when somebody touched Player 2's keys. Somebody else signs in: they start at none.
+let p2Played=false, wins=0, player=null;
+addEventListener('sgl:authchange', ({ detail })=>{ if(detail&&player&&detail.id!==player) wins=0; player=detail?.id||player; });
 const P2_KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Slash','Period','ShiftLeft','ShiftRight'];
 
 document.addEventListener('keydown', e=>{
@@ -539,14 +473,14 @@ function startGame() {
   p1SecFire=false; p2SecFire=false; p1Dump=false; p2Dump=false;
   game={ p1:makePlaneState(sel.p1,80,H-80,-Math.PI/4), p2:makePlaneState(sel.p2,W-80,80,Math.PI*3/4), bullets:[], particles:[], over:false };
   p2Played=false;
-  sushiBoard.start();
+  window.Sushi?.play();
   if(animId) cancelAnimationFrame(animId);
   lastTime=performance.now();
   animId=requestAnimationFrame(loop);
 }
 function rematch(){ document.getElementById('overlay').style.display='none'; startGame(); }
 function goMenu(){
-  sushiBoard.hide();
+  window.Sushi?.show();
   if(animId) cancelAnimationFrame(animId);
   document.getElementById('overlay').style.display='none';
   document.getElementById('game-screen').style.display='none';
@@ -864,7 +798,7 @@ function updateHUD(){
     const s=p.sec,sd=p.secData;
     if(s.reloading) return `RLD ${s.reloadTimer.toFixed(1)}s`;
     if(sd.mode==='revolver'&&s.dumpQueue>0) return `DUMP ${s.dumpQueue}`;
-    return `${s.ammo}/${sd.mag}`;
+    return isFinite(sd.mag) ? `${s.ammo}/${sd.mag}` : '∞';
   };
   document.getElementById('p1-sec-ammo').textContent=`[${sel.p1.secondary.label}] ${secStr(p1)}`;
   document.getElementById('p2-sec-ammo').textContent=`[${sel.p2.secondary.label}] ${secStr(p2)}`;
@@ -887,7 +821,7 @@ function showResult(){
   else if(!game.p2.alive){ wt.textContent='PLAYER 1 WINS!'; wt.style.color='#4fc3f7'; sub.textContent=`${sel.p1.plane.label} · ${sel.p1.weapon.label} · ${sel.p1.secondary.label} · ${sel.p1.ability.label}`; }
   else { wt.textContent='PLAYER 2 WINS!'; wt.style.color='#f87171'; sub.textContent=`${sel.p2.plane.label} · ${sel.p2.weapon.label} · ${sel.p2.secondary.label} · ${sel.p2.ability.label}`; }
   ov.style.display='block';
-  if(game.p1.alive&&!game.p2.alive&&p2Played) sushiBoard.win();
+  window.Sushi?.over(game.p1.alive&&!game.p2.alive&&p2Played ? { wins:++wins } : {}, { into:ov });
 }
 
 // ─── DRAW ─────────────────────────────────────────────────────────────────────
